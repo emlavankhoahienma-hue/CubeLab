@@ -19,3 +19,8 @@ jobs:
           cmake --build build -j 4 -- -k 2>&1 | tee build.log
       - name: Core tests
         run: ./build/test_runner
+      - name: Algorithm database build and proof
+        timeout-minutes: 25
+        run: |
+          mkdir -p Resources
+          ./build/alg_builder --build Resources/algs.bin 2>&1 | tail -n 60
