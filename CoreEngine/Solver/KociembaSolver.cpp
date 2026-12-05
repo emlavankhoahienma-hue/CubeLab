@@ -369,7 +369,7 @@ std::optional<std::vector<Move>> KociembaSolver::solve(
     auto start_time = std::chrono::steady_clock::now();
     auto deadline = start_time + std::chrono::milliseconds(std::max(5, time_budget_ms));
 
-    SearchCtx ctx{tbl, cube, cancel_flag, deadline};
+    SearchCtx ctx{tbl, cube, cancel_flag, deadline, 0, false, 999, {}, {}, {}};
     ctx.best_len = std::min(30, max_depth + 1);
 
     uint16_t tw = cube.twist();

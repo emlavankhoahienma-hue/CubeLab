@@ -367,9 +367,6 @@ bool AlgDatabase::save_to_file(const std::string& path) const {
         payload.push_back(static_cast<uint8_t>(v & 0xFFu));
         payload.push_back(static_cast<uint8_t>((v >> 8) & 0xFFu));
     };
-    auto append_u32 = [&](uint32_t v) {
-        for (int b = 0; b < 4; ++b) payload.push_back(static_cast<uint8_t>((v >> (8 * b)) & 0xFFu));
-    };
     auto append_u64 = [&](uint64_t v) {
         for (int b = 0; b < 8; ++b) payload.push_back(static_cast<uint8_t>((v >> (8 * b)) & 0xFFu));
     };
@@ -667,7 +664,6 @@ std::optional<std::pair<uint64_t, uint8_t>> AlgDatabase::canonical_key_3x3(
         case SubsetId::OneLLL: test_pre_and_post(pack_ll_full); break;
         case SubsetId::ELL: {
             for (uint8_t k = 0; k < 4; ++k) {
-                CubieCube t = apply_pre_post_auf(cc, k, 0);
                 // Find post-AUF that solves corners
                 for (uint8_t m = 0; m < 4; ++m) {
                     CubieCube tm = apply_pre_post_auf(cc, k, m);
