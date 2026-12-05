@@ -8,11 +8,14 @@ on:
 jobs:
   core-build-and-test:
     runs-on: macos-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Configure (strict warnings + ASan/UBSan)
         run: cmake -S . -B build -DCUBELAB_SANITIZE=ON
       - name: Build
-        run: cmake --build build -j 4 -- -k 2>&1 | tee build.log
+        run: |
+          set -o pipefail
+          cmake --build build -j 4 -- -k 2>&1 | tee build.log
       - name: Core tests
         run: ./build/test_runner

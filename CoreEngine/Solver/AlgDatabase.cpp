@@ -196,10 +196,6 @@ bool ll_edges_oriented_in_ls(const CubieCube& cc) noexcept {
     return true;
 }
 
-bool is_f2l_already_solved_ls(const LSInfo& info) noexcept {
-    return info.c_pos == 4 && info.c_ori == 0 && info.e_pos == 4 && info.e_ori == 0;
-}
-
 bool post_auf_needed(SubsetId s) noexcept {
     switch (s) {
         case SubsetId::CPLL:
