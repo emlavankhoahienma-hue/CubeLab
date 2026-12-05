@@ -8,8 +8,8 @@ DerivedData/
 *.dSYM
 *.o
 *.a
-alg_builder
-test_runner
+/alg_builder
+/test_runner
 .DS_Store
 __pycache__/
 *.pyc
