@@ -274,7 +274,7 @@ std::optional<std::vector<Move>> solve_f2l_slot_ida(
         {Move::U, Move::U2, Move::Up, Move::R, Move::R2, Move::Rp, Move::B, Move::B2, Move::Bp}  // BR
     }};
 
-    if (!allow_b && start.is_cross_solved() && piece_in_slot_or_u(target_slot)) {
+    auto run_3gen = [&](const CubieCube& st) -> std::optional<std::vector<Move>> {
         bool uses_b = (target_slot >= 2);
         uint64_t n3 = 0;
         bool ab3 = false;
@@ -301,10 +301,47 @@ std::optional<std::vector<Move>> solve_f2l_slot_ida(
             }
             return false;
         };
-        for (int b = h3(start); b <= 13; ++b) {
+        for (int b = h3(st); b <= 13; ++b) {
             p3.clear();
-            if (dfs3(dfs3, start, 0, b, 255)) return p3;
+            if (dfs3(dfs3, st, 0, b, 255)) return p3;
             if (ab3) break;
+        }
+        return std::nullopt;
+    };
+
+    if (!allow_b && start.is_cross_solved()) {
+        if (piece_in_slot_or_u(target_slot)) {
+            if (auto r3 = run_3gen(start)) return r3;
+        } else {
+            // Piece is trapped inside another unsolved slot: pop it to U in 3 moves, then 3-gen!
+            static constexpr std::array<std::array<Move, 3>, 4> kPopSlot = {{
+                {Move::R, Move::U, Move::Rp},   // FR
+                {Move::Lp, Move::Up, Move::L},  // FL
+                {Move::L, Move::U, Move::Lp},   // BL
+                {Move::Rp, Move::Up, Move::R}   // BR
+            }};
+            for (int other = 0; other < 4; ++other) {
+                if (other == target_slot || ((preserve_mask >> other) & 1u)) continue;
+                CubieCube popped = start;
+                popped.apply_outer_sequence({kPopSlot[other][0], kPopSlot[other][1], kPopSlot[other][2]});
+                // Check if target corner/edge moved into {target_slot, U}
+                auto in_slot_or_u = [&](const CubieCube& cc) -> bool {
+                    uint8_t tc = kSlotCorner[target_slot], te = kSlotEdge[target_slot];
+                    bool c_ok = (cc.cp[tc] == tc), e_ok = (cc.ep[te] == te);
+                    for (int s = 0; s < 4; ++s) {
+                        if (cc.cp[s] == tc) c_ok = true;
+                        if (cc.ep[s] == te) e_ok = true;
+                    }
+                    return c_ok && e_ok;
+                };
+                if (in_slot_or_u(popped)) {
+                    if (auto r3 = run_3gen(popped)) {
+                        std::vector<Move> full = {kPopSlot[other][0], kPopSlot[other][1], kPopSlot[other][2]};
+                        full.insert(full.end(), r3->begin(), r3->end());
+                        return cancel_adjacent_moves(full);
+                    }
+                }
+            }
         }
     }
 
