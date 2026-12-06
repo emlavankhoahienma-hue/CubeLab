@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
                 ++pass;
             }
         }
-        std::cout << "[Gate] Kociemba 2,000 scrambles: " << pass << "/2000\n";
+        std::cout << "[Gate] Kociemba 2,000 scrambles: " << pass << "/2000" << std::endl;
         check(pass == 2000, "Kociemba 2000/2000");
     }
 
@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
             opts.f2l = static_cast<F2LOption>(i % 5);              // Standard, Keyhole, Multislotting, Pseudo, EdgeCtrl
             opts.last_slot = static_cast<LastSlotOption>(i % 8);   // Auto, WV, SV, VLS, OLS, VHLS, ZBLS, CLS
             opts.last_layer = static_cast<LastLayerOption>(i % 8); // OLL_PLL, 2Look, COLL, OLLCP, ZBLL, 1LLL, 2GLL, ELL
-            opts.color_neutrality = ColorNeutrality::SixColor;
+            opts.color_neutrality = (i % 4 >= 2) ? ColorNeutrality::WhiteYellow : ColorNeutrality::SixColor;
             opts.time_budget_ms = 800;
 
             SolveResult r = pipeline.solve_3x3(fc, opts);
@@ -125,7 +125,7 @@ int main(int argc, char** argv) {
                 ++pass;
             }
         }
-        std::cout << "[Gate] CFOP & Advanced 2,000 scrambles: " << pass << "/2000\n";
+        std::cout << "[Gate] CFOP & Advanced 2,000 scrambles: " << pass << "/2000" << std::endl;
         check(pass == kCases, "CFOP 2000/2000");
     }
 
@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
                 ++pass;
             }
         }
-        std::cout << "[Gate] Roux 1,000 scrambles: " << pass << "/1000\n";
+        std::cout << "[Gate] Roux 1,000 scrambles: " << pass << "/1000" << std::endl;
         check(pass == 1000, "Roux 1000/1000");
     }
 
@@ -160,7 +160,7 @@ int main(int argc, char** argv) {
                 ++pass;
             }
         }
-        std::cout << "[Gate] 2x2 (Optimal/Ortega/CLL) 1,200 scrambles: " << pass << "/1200\n";
+        std::cout << "[Gate] 2x2 (Optimal/Ortega/CLL) 1,200 scrambles: " << pass << "/1200" << std::endl;
         check(pass == 1200, "2x2 1200/1200");
     }
 

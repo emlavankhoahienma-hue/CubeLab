@@ -248,6 +248,8 @@ struct SearchCtx {
     const std::atomic<bool>* cancel_flag;
     std::chrono::steady_clock::time_point deadline;
     bool stop_at_first = false;
+    std::chrono::steady_clock::time_point tighten_deadline{};
+    bool found_any = false;
     uint64_t nodes = 0;
     bool aborted = false;
 
@@ -262,7 +264,8 @@ struct SearchCtx {
                 aborted = true;
                 return true;
             }
-            if (std::chrono::steady_clock::now() >= deadline) {
+            auto now = std::chrono::steady_clock::now();
+            if (now >= deadline || (found_any && now >= tighten_deadline)) {
                 aborted = true;
                 return true;
             }
@@ -334,7 +337,11 @@ struct SearchCtx {
                     best_moves.reserve(static_cast<size_t>(best_len));
                     for (int i = 0; i < depth; ++i) best_moves.push_back(static_cast<Move>(p1_moves[i]));
                     for (int i = 0; i < d2; ++i) best_moves.push_back(static_cast<Move>(p2_moves[i]));
-                    if (stop_at_first && best_len <= 21) aborted = true;
+                    if (!found_any) {
+                        found_any = true;
+                        tighten_deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(6);
+                    }
+                    if (stop_at_first || best_len <= 19) aborted = true;
                     break;
                 }
                 if (aborted || p2_nodes > max_p2_nodes) break;
@@ -375,7 +382,7 @@ std::optional<std::vector<Move>> KociembaSolver::solve(
     auto start_time = std::chrono::steady_clock::now();
     auto deadline = start_time + std::chrono::milliseconds(std::max(5, time_budget_ms));
 
-    SearchCtx ctx{tbl, cube, cancel_flag, deadline, (time_budget_ms <= 8), 0, false, 999, {}, {}, {}};
+    SearchCtx ctx{tbl, cube, cancel_flag, deadline, (time_budget_ms <= 8), deadline, false, 0, false, 999, {}, {}, {}};
     ctx.best_len = std::min(30, max_depth + 1);
 
     uint16_t tw = cube.twist();
@@ -388,10 +395,10 @@ std::optional<std::vector<Move>> KociembaSolver::solve(
     for (int d1 = p1_min; d1 < ctx.best_len && d1 <= 12; ++d1) {
         ctx.search_p1(tw, fl, sl, 0, d1, 255);
         if (ctx.aborted) break;
-        if (ctx.best_len <= max_depth && time_budget_ms <= 8) break;
+        if (ctx.found_any && (ctx.stop_at_first || ctx.best_len <= 19)) break;
         if (ctx.best_len <= max_depth && d1 >= ctx.best_len - 1) break;
-        // Once we found a valid <= max_depth solution, keep tightening briefly up to deadline
-        if (ctx.best_len <= max_depth && std::chrono::steady_clock::now() >= deadline) break;
+        auto now = std::chrono::steady_clock::now();
+        if (now >= deadline || (ctx.found_any && now >= ctx.tighten_deadline)) break;
     }
 
     if (ctx.best_len <= max_depth && !ctx.best_moves.empty()) {
