@@ -38,6 +38,7 @@ targets:
           - $(SRCROOT)/Bridge
         OTHER_CPLUSPLUSFLAGS:
           - -std=c++20
+          - -O2
           - -Wall
           - -Wextra
           - -Werror

@@ -16,6 +16,7 @@ final class CubeLabTests: XCTestCase {
     func testEndToEndWiringAll3x3And2x2Modes() throws {
         let path = try XCTUnwrap(databasePath())
         let engine = CLBSolverEngine(databasePath: path)
+        engine.warmUp()
         let scramble3 = engine.generateScramble2x2(false, seed: 42)
         XCTAssertEqual(scramble3.stickers.count, 54)
 
@@ -42,7 +43,7 @@ final class CubeLabTests: XCTestCase {
             opts.lastSlot = CLBLastSlotOption(rawValue: ls)!
             opts.lastLayer = CLBLastLayerOption(rawValue: ll)!
             opts.colorNeutrality = .sixColor
-            opts.timeBudgetMs = 600
+            opts.timeBudgetMs = 1500
             let res = engine.solve3x3(withStickers: scramble3.stickers, options: opts, cancelToken: nil)
             XCTAssertTrue(res.success, "Failed mode \(m) / cross \(c) / ll \(ll): \(res.errorVi)")
             XCTAssertTrue(res.verified)

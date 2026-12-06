@@ -648,6 +648,7 @@ SolveResult RouxSolver::solve(
     const SolveOptions& opts,
     const std::atomic<bool>* cancel_flag) {
 
+    warm_up();
     auto t0 = std::chrono::steady_clock::now();
     if (!CubieCube::from_facelet(input)) {
         SolveResult err;
@@ -705,6 +706,12 @@ SolveResult RouxSolver::solve(
                 best = std::move(cand);
             }
         }
+    }
+
+    if (!best.success && !(cancel_flag && cancel_flag->load(std::memory_order_relaxed))) {
+        auto fallback_dl = std::chrono::steady_clock::now() + std::chrono::milliseconds(std::max(300, budget));
+        SolveResult cand = solve_roux_for_orientation(input, cand_oris[0], db, cancel_flag, fallback_dl);
+        if (cand.success && cand.verified) best = std::move(cand);
     }
 
     if (!best.success) {

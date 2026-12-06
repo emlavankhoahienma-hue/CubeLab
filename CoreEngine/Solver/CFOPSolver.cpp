@@ -1116,6 +1116,7 @@ SolveResult CFOPSolver::solve(
     const SolveOptions& opts,
     const std::atomic<bool>* cancel_flag) {
 
+    warm_up();
     auto t0 = std::chrono::steady_clock::now();
     auto diag_cube = CubieCube::from_facelet(input);
     if (!diag_cube) {
