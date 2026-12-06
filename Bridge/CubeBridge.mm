@@ -191,7 +191,7 @@ CLBSolveResult *wrapResult(const SolveResult &r) {
     if (self) {
         _pipeline = std::make_unique<SolvePipeline>();
         if (path != nil && path.length > 0) {
-            _pipeline->load_database(std::string([path UTF8String]));
+            (void)_pipeline->load_database(std::string([path UTF8String]));
         }
     }
     return self;
