@@ -77,6 +77,7 @@ struct FlatMove: Identifiable {
 final class AppModel: ObservableObject {
     let scene = CubeSceneController()
     let engine: CLBSolverEngine
+    let vision = CLBVisionEngine()
     let camera = CameraSession()
     let hasDatabase: Bool
 
@@ -214,7 +215,7 @@ final class AppModel: ObservableObject {
         case .scan:
             let face = idx / cells
             if scanClassified {
-                stickers = engine.rotateFaceOnly(atIndex: face, turnsCW: 1,
+                stickers = engine.rotateFaceOnly(at: face, turnsCW: 1,
                                                  toStickers: stickers.map { NSNumber(value: $0) },
                                                  is2x2: kind == .cube2).map { $0.intValue }
                 Haptics.tap()
@@ -339,7 +340,7 @@ final class AppModel: ObservableObject {
         stopScanning()
         var all: [CLBLabSample] = []
         for f in 0..<6 { all.append(contentsOf: scanLabs[f] ?? []) }
-        let rec = (kind == .cube3) ? engine.classifyAndRecover3x3(all) : engine.classifyAndRecover2x2(all)
+        let rec = (kind == .cube3) ? vision.classifyAndRecover3x3(all) : vision.classifyAndRecover2x2(all)
         if rec.recovered {
             stickers = rec.stickers.map { $0.intValue }
             scanClassified = true
@@ -368,11 +369,11 @@ final class AppModel: ObservableObject {
 
     private func makeOptions() -> CLBSolveOptions {
         let o = CLBSolveOptions()
-        o.mode = CLBSolveMode(rawValue: settings.method) ?? .cfop
+        o.mode = CLBSolveMode(rawValue: settings.method) ?? .CFOP
         o.cross = CLBCrossOption(rawValue: settings.cross) ?? .standard
         o.f2l = CLBF2LOption(rawValue: settings.f2l) ?? .standard
         o.lastSlot = CLBLastSlotOption(rawValue: settings.lastSlot) ?? .auto
-        o.lastLayer = CLBLastLayerOption(rawValue: settings.lastLayer) ?? .ollpll
+        o.lastLayer = CLBLastLayerOption(rawValue: settings.lastLayer) ?? .OLLPLL
         o.colorNeutrality = CLBColorNeutrality(rawValue: settings.neutrality) ?? .sixColor
         o.timeBudgetMs = 400
         return o

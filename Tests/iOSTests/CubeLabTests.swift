@@ -19,32 +19,32 @@ final class CubeLabTests: XCTestCase {
         let scramble3 = engine.generateScramble2x2(false, seed: 42)
         XCTAssertEqual(scramble3.stickers.count, 54)
 
-        let modes3: [(CLBSolveMode, CLBCrossOption, CLBF2LOption, CLBLastSlotOption, CLBLastLayerOption)] = [
-            (.kociembaOptimal, .standard, .standard, .auto, .OLLPLL),
-            (.cfop, .standard, .standard, .auto, .OLLPLL),
-            (.cfop, .xCross, .keyhole, .auto, .twoLookOLLPLL),
-            (.cfop, .xxCross, .multislotting, .zbls, .ZBLL),
-            (.cfop, .xxxCross, .pseudoSlotting, .auto, .oneLLL),
-            (.cfop, .standard, .edgeControl, .WV, .COLLEPLL),
-            (.cfop, .standard, .standard, .SV, .OLLCP),
-            (.cfop, .standard, .standard, .VLS, .twoGLL),
-            (.cfop, .standard, .standard, .OLS, .ELL),
-            (.cfop, .standard, .standard, .VHLS, .OLLPLL),
-            (.cfop, .standard, .standard, .CLS, .OLLPLL),
-            (.roux, .standard, .standard, .auto, .OLLPLL)
+        let modes3: [(Int, Int, Int, Int, Int)] = [
+            (0, 0, 0, 0, 0), // Kociemba
+            (1, 0, 0, 0, 0), // CFOP OLL+PLL
+            (1, 1, 1, 0, 1), // X-Cross + Keyhole + 2-Look OLL/PLL
+            (1, 2, 2, 6, 4), // XX-Cross + Multislotting + ZBLS + ZBLL
+            (1, 3, 3, 0, 5), // XXX-Cross + Pseudo-slotting + 1LLL
+            (1, 0, 4, 1, 2), // EdgeControl + WV + COLL+EPLL
+            (1, 0, 0, 2, 3), // SV + OLLCP
+            (1, 0, 0, 3, 6), // VLS + 2GLL
+            (1, 0, 0, 4, 7), // OLS + ELL
+            (1, 0, 0, 5, 0), // VHLS
+            (1, 0, 0, 7, 0), // CLS
+            (2, 0, 0, 0, 0)  // Roux
         ]
 
         for (m, c, f, ls, ll) in modes3 {
             let opts = CLBSolveOptions()
-            opts.mode = m
-            opts.cross = c
-            opts.f2l = f
-            opts.lastSlot = ls
-            opts.lastLayer = ll
+            opts.mode = CLBSolveMode(rawValue: m)!
+            opts.cross = CLBCrossOption(rawValue: c)!
+            opts.f2l = CLBF2LOption(rawValue: f)!
+            opts.lastSlot = CLBLastSlotOption(rawValue: ls)!
+            opts.lastLayer = CLBLastLayerOption(rawValue: ll)!
             opts.colorNeutrality = .sixColor
             opts.timeBudgetMs = 600
             let res = engine.solve3x3(withStickers: scramble3.stickers, options: opts, cancelToken: nil)
-            XCTAssertTrue(res.success, "Failed mode \(m.rawValue) / cross \(c.rawValue) / ll \(ll.rawValue): \(res.errorVi)")
+            XCTAssertTrue(res.success, "Failed mode \(m) / cross \(c) / ll \(ll): \(res.errorVi)")
             XCTAssertTrue(res.verified)
         }
 
