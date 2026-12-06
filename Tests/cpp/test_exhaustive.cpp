@@ -99,10 +99,6 @@ int main(int argc, char** argv) {
             SolveResult r = pipeline.solve_3x3(fc, opts);
             if (r.success && r.verified && SolutionVerifier::verify_3x3(fc, r)) {
                 ++pass;
-            } else {
-                std::cerr << "[DIAG CFOP] i=" << i << " cross=" << int(opts.cross)
-                          << " f2l=" << int(opts.f2l) << " ls=" << int(opts.last_slot)
-                          << " ll=" << int(opts.last_layer) << " err=" << r.error_vi << "\n";
             }
         }
         std::cout << "[Gate] Kociemba 2,000 scrambles: " << pass << "/2000" << std::endl;
@@ -149,10 +145,6 @@ int main(int argc, char** argv) {
             SolveResult r = pipeline.solve_3x3(fc, opts);
             if (r.success && r.verified && SolutionVerifier::verify_3x3(fc, r)) {
                 ++pass;
-            } else {
-                std::cerr << "[DIAG CFOP] i=" << i << " cross=" << int(opts.cross)
-                          << " f2l=" << int(opts.f2l) << " ls=" << int(opts.last_slot)
-                          << " ll=" << int(opts.last_layer) << " err=" << r.error_vi << "\n";
             }
         }
         std::cout << "[Gate] Roux 1,000 scrambles: " << pass << "/1000" << std::endl;

@@ -39,9 +39,11 @@ constexpr std::array<uint8_t, 4> kSlotEdge = {FR, FL, BL, BR};
 struct CFOPTables {
     // Cross PDB: 12^4 * 16 = 331,776 bytes
     std::vector<uint8_t> cross_pdb;
-    // Per-slot 1-slot PDB (corner_pos*3 + corner_ori, edge_pos*2 + edge_ori):
-    // 24 * 24 = 576 bytes per slot
-    std::array<std::array<uint8_t, 576>, 4> slot_pdb{};
+    // Per-slot 1-slot PDBs (576 bytes per slot):
+    // - slot_pdb_ergo: built over <U,R,F,D,L> (tighter admissible bound when allow_b == false)
+    // - slot_pdb_all: built over all 18 outer moves (admissible when allow_b == true)
+    std::array<std::array<uint8_t, 576>, 4> slot_pdb_ergo{};
+    std::array<std::array<uint8_t, 576>, 4> slot_pdb_all{};
 };
 
 uint32_t encode_cross(const CubieCube& cc) noexcept {
@@ -108,25 +110,29 @@ const CFOPTables& get_cfop_tables() {
             }
         }
         for (int slot = 0; slot < 4; ++slot) {
-            tbl.slot_pdb[slot].fill(255);
-            std::vector<std::pair<CubieCube, uint8_t>> q;
-            q.reserve(576);
-            CubieCube s = CubieCube::solved();
-            tbl.slot_pdb[slot][encode_slot(s, slot)] = 0;
-            q.push_back({s, 0});
-            size_t head = 0;
-            while (head < q.size()) {
-                auto [cur, d] = q[head++];
-                if (d >= 10) continue;
-                for (Move m : kOuterMoves) {
-                    CubieCube nxt = cur.multiplied(CubieCube::move_cube(m));
-                    uint16_t k = encode_slot(nxt, slot);
-                    if (tbl.slot_pdb[slot][k] == 255) {
-                        tbl.slot_pdb[slot][k] = static_cast<uint8_t>(d + 1);
-                        q.push_back({nxt, static_cast<uint8_t>(d + 1)});
+            auto build_slot = [&](std::array<uint8_t, 576>& out, const Move* mptr, size_t mcnt) {
+                out.fill(255);
+                std::vector<std::pair<CubieCube, uint8_t>> q;
+                q.reserve(576);
+                CubieCube s = CubieCube::solved();
+                out[encode_slot(s, slot)] = 0;
+                q.push_back({s, 0});
+                size_t head = 0;
+                while (head < q.size()) {
+                    auto [cur, d] = q[head++];
+                    if (d >= 10) continue;
+                    for (size_t i = 0; i < mcnt; ++i) {
+                        CubieCube nxt = cur.multiplied(CubieCube::move_cube(mptr[i]));
+                        uint16_t k = encode_slot(nxt, slot);
+                        if (out[k] == 255) {
+                            out[k] = static_cast<uint8_t>(d + 1);
+                            q.push_back({nxt, static_cast<uint8_t>(d + 1)});
+                        }
                     }
                 }
-            }
+            };
+            build_slot(tbl.slot_pdb_ergo[slot], kErgoMoves.data(), kErgoMoves.size());
+            build_slot(tbl.slot_pdb_all[slot], kOuterMoves.data(), kOuterMoves.size());
         }
     });
     return tbl;
@@ -137,8 +143,9 @@ int cross_h(const CFOPTables& tbl, const CubieCube& cc) noexcept {
     return (d == 255) ? 9 : static_cast<int>(d);
 }
 
-int slot_h(const CFOPTables& tbl, const CubieCube& cc, int slot) noexcept {
-    uint8_t d = tbl.slot_pdb[slot][encode_slot(cc, slot)];
+int slot_h(const CFOPTables& tbl, const CubieCube& cc, int slot, bool allow_b = false) noexcept {
+    uint8_t d = allow_b ? tbl.slot_pdb_all[slot][encode_slot(cc, slot)]
+                        : tbl.slot_pdb_ergo[slot][encode_slot(cc, slot)];
     return (d == 255) ? 7 : static_cast<int>(d);
 }
 
