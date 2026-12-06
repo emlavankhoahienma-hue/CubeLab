@@ -53,7 +53,7 @@ SolveResult SolvePipeline::solve_3x3(
         return res;
     }
 
-    auto moves = KociembaSolver::solve(*cc_opt, 21, opts.time_budget_ms, cancel_flag);
+    auto moves = KociembaSolver::solve(*cc_opt, 22, opts.time_budget_ms, cancel_flag);
     if (!moves) {
         if (cancel_flag && cancel_flag->load(std::memory_order_relaxed)) {
             res.cancelled = true;

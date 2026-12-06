@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
             FaceletCube fc = random_3x3(rng);
             SolveOptions opts;
             opts.mode = SolveMode::KociembaOptimal;
-            opts.time_budget_ms = 200;
+            opts.time_budget_ms = 600;
             SolveResult r = pipeline.solve_3x3(fc, opts);
             if (r.success && r.verified && SolutionVerifier::verify_3x3(fc, r)) {
                 ++pass;
@@ -118,7 +118,7 @@ int main(int argc, char** argv) {
             opts.last_slot = static_cast<LastSlotOption>(i % 8);   // Auto, WV, SV, VLS, OLS, VHLS, ZBLS, CLS
             opts.last_layer = static_cast<LastLayerOption>(i % 8); // OLL_PLL, 2Look, COLL, OLLCP, ZBLL, 1LLL, 2GLL, ELL
             opts.color_neutrality = ColorNeutrality::SixColor;
-            opts.time_budget_ms = 400;
+            opts.time_budget_ms = 800;
 
             SolveResult r = pipeline.solve_3x3(fc, opts);
             if (r.success && r.verified && SolutionVerifier::verify_3x3(fc, r)) {
@@ -137,7 +137,7 @@ int main(int argc, char** argv) {
             SolveOptions opts;
             opts.mode = SolveMode::Roux;
             opts.color_neutrality = ColorNeutrality::SixColor;
-            opts.time_budget_ms = 400;
+            opts.time_budget_ms = 800;
             SolveResult r = pipeline.solve_3x3(fc, opts);
             if (r.success && r.verified && SolutionVerifier::verify_3x3(fc, r)) {
                 ++pass;

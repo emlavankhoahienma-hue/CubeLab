@@ -625,10 +625,11 @@ SolveResult solve_for_orientation(
                 return res;
             }
         } else {
-            // Try direct IDA* first up to depth 9 (8 for XXX-Cross)
-            int max_direct = (desired_cross_slots == 1) ? 9 : 8;
+            // Try bounded direct IDA* first (fast catch for lucky direct X/XX/XXX-Cross)
+            int max_direct = (desired_cross_slots == 1) ? 8 : 7;
+            uint64_t direct_nodes = (desired_cross_slots == 1) ? 45000ULL : 20000ULL;
             auto direct = search_cross_target(
-                tbl, cc, desired_cross_slots, max_direct, 160000ULL, cancel_flag, deadline);
+                tbl, cc, desired_cross_slots, max_direct, direct_nodes, cancel_flag, deadline);
 
             std::vector<Move> x_moves;
             if (direct) {
@@ -637,12 +638,12 @@ SolveResult solve_for_orientation(
                 // Multi-step blockbuilding: solve Cross (or direct X-Cross) then extend slot-by-slot
                 CubieCube sim = cc;
                 if (!sim.is_cross_solved()) {
-                    auto xc1 = search_cross_target(tbl, sim, 1, 8, 120000ULL, cancel_flag, deadline);
+                    auto xc1 = search_cross_target(tbl, sim, 1, 7, 25000ULL, cancel_flag, deadline);
                     if (xc1) {
                         x_moves.insert(x_moves.end(), xc1->begin(), xc1->end());
                         sim.apply_outer_sequence(*xc1);
                     } else {
-                        auto cm = search_cross_target(tbl, sim, 0, 8, 200000ULL, cancel_flag, deadline);
+                        auto cm = search_cross_target(tbl, sim, 0, 8, 120000ULL, cancel_flag, deadline);
                         if (!cm) return res;
                         x_moves.insert(x_moves.end(), cm->begin(), cm->end());
                         sim.apply_outer_sequence(*cm);
