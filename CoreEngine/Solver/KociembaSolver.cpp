@@ -341,7 +341,9 @@ struct SearchCtx {
                         found_any = true;
                         tighten_deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(6);
                     }
-                    if (stop_at_first || best_len <= 19) aborted = true;
+                    if (stop_at_first || best_len <= 1 || (d2 == 0 && best_len <= 19)) {
+                        aborted = true;
+                    }
                     break;
                 }
                 if (aborted || p2_nodes > max_p2_nodes) break;

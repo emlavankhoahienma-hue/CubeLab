@@ -99,6 +99,10 @@ int main(int argc, char** argv) {
             SolveResult r = pipeline.solve_3x3(fc, opts);
             if (r.success && r.verified && SolutionVerifier::verify_3x3(fc, r)) {
                 ++pass;
+            } else {
+                std::cerr << "[DIAG CFOP] i=" << i << " cross=" << int(opts.cross)
+                          << " f2l=" << int(opts.f2l) << " ls=" << int(opts.last_slot)
+                          << " ll=" << int(opts.last_layer) << " err=" << r.error_vi << "\n";
             }
         }
         std::cout << "[Gate] Kociemba 2,000 scrambles: " << pass << "/2000" << std::endl;
@@ -123,6 +127,10 @@ int main(int argc, char** argv) {
             SolveResult r = pipeline.solve_3x3(fc, opts);
             if (r.success && r.verified && SolutionVerifier::verify_3x3(fc, r)) {
                 ++pass;
+            } else {
+                std::cerr << "[DIAG CFOP] i=" << i << " cross=" << int(opts.cross)
+                          << " f2l=" << int(opts.f2l) << " ls=" << int(opts.last_slot)
+                          << " ll=" << int(opts.last_layer) << " err=" << r.error_vi << "\n";
             }
         }
         std::cout << "[Gate] CFOP & Advanced 2,000 scrambles: " << pass << "/2000" << std::endl;
@@ -141,6 +149,10 @@ int main(int argc, char** argv) {
             SolveResult r = pipeline.solve_3x3(fc, opts);
             if (r.success && r.verified && SolutionVerifier::verify_3x3(fc, r)) {
                 ++pass;
+            } else {
+                std::cerr << "[DIAG CFOP] i=" << i << " cross=" << int(opts.cross)
+                          << " f2l=" << int(opts.f2l) << " ls=" << int(opts.last_slot)
+                          << " ll=" << int(opts.last_layer) << " err=" << r.error_vi << "\n";
             }
         }
         std::cout << "[Gate] Roux 1,000 scrambles: " << pass << "/1000" << std::endl;
@@ -199,6 +211,10 @@ int main(int argc, char** argv) {
         FaceletCube checker = FaceletCube::solved();
         checker.apply_sequence(parse_sequence("U2 D2 R2 L2 F2 B2"));
         SolveResult rcb = pipeline.solve_3x3(checker, cfop_opts);
+        if (!(rcb.success && rcb.verified)) {
+            std::cerr << "[DIAG Checker] success=" << rcb.success << " verified=" << rcb.verified
+                      << " err=" << rcb.error_vi << " stages=" << rcb.stages.size() << "\n";
+        }
         check(rcb.success && rcb.verified, "Checkerboard CFOP solved");
 
         // Twisted corner

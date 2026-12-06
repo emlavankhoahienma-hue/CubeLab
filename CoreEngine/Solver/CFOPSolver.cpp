@@ -118,7 +118,7 @@ const CFOPTables& get_cfop_tables() {
             while (head < q.size()) {
                 auto [cur, d] = q[head++];
                 if (d >= 10) continue;
-                for (Move m : kErgoMoves) {
+                for (Move m : kOuterMoves) {
                     CubieCube nxt = cur.multiplied(CubieCube::move_cube(m));
                     uint16_t k = encode_slot(nxt, slot);
                     if (tbl.slot_pdb[slot][k] == 255) {
@@ -262,8 +262,11 @@ std::optional<std::vector<Move>> solve_f2l_slot_ida(
     const size_t move_cnt = allow_b ? kOuterMoves.size() : kErgoMoves.size();
     const Move* move_ptr = allow_b ? kOuterMoves.data() : kErgoMoves.data();
 
+    const uint64_t node_limit = allow_b ? 280000ULL : 160000ULL;
+    const int max_depth_limit = allow_b ? 13 : 11;
+
     auto dfs = [&](auto& self, const CubieCube& cc, int depth, int bound, uint8_t last_f) -> bool {
-        if (check_abort(nodes, 160000ULL, cancel_flag, deadline)) {
+        if (check_abort(nodes, node_limit, cancel_flag, deadline)) {
             aborted = true;
             return false;
         }
@@ -291,7 +294,7 @@ std::optional<std::vector<Move>> solve_f2l_slot_ida(
     };
 
     int h0 = heuristic(start);
-    for (int bound = h0; bound <= 11; ++bound) {
+    for (int bound = h0; bound <= max_depth_limit; ++bound) {
         path.clear();
         if (dfs(dfs, start, 0, bound, 255)) {
             return path;
@@ -967,13 +970,20 @@ SolveResult solve_for_orientation(
             FaceletCube probe = fc;
             probe.apply_move(um);
             if (probe.is_solved()) {
-                if (!res.stages.empty()) {
+                if (!res.stages.empty() && res.stages.back().goal_type == StageGoalType::CubeSolved) {
                     res.stages.back().moves.push_back(um);
                     res.stages.back().moves = cancel_adjacent_moves(res.stages.back().moves);
                     res.stages.back().htm = ErgoScorer::score(res.stages.back().moves).htm;
-                    res.stages.back().goal_type = StageGoalType::CubeSolved;
-                    fc = probe;
+                } else {
+                    SolveStage auf_st;
+                    auf_st.name = "AUF";
+                    auf_st.detail_vi = "Xoay tầng trên hoàn tất khối";
+                    auf_st.moves = {um};
+                    auf_st.goal_type = StageGoalType::CubeSolved;
+                    auf_st.htm = 1;
+                    res.stages.push_back(std::move(auf_st));
                 }
+                fc = probe;
                 break;
             }
         }
