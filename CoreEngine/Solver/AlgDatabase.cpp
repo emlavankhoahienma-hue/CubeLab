@@ -763,17 +763,70 @@ std::optional<std::pair<uint64_t, uint8_t>> AlgDatabase::canonical_key_3x3(
     return std::make_pair(best_key, best_pre);
 }
 
+// Normalize any Cube2x2 whose D-layer (for CLL) or D+U orientation (for PBL) is solved
+// with arbitrary colors on D/F/R/L/B into canonical colors (U=0,R=1,F=2,D=3,L=4,B=5).
+std::optional<Cube2x2> normalize_2x2_for_subset(SubsetId subset, const Cube2x2& c2) noexcept {
+    const auto f = c2.to_facelets();
+    if (subset == SubsetId::CLL_2x2) {
+        // D layer is solved: D=f[12], R=f[6], F=f[10], L=f[18], B=f[22]
+        uint8_t cD = f[12], cR = f[6], cF = f[10], cL = f[18], cB = f[22];
+        std::array<bool, 6> used{};
+        for (uint8_t c : {cD, cR, cF, cL, cB}) {
+            if (c >= 6 || used[c]) return std::nullopt;
+            used[c] = true;
+        }
+        uint8_t cU = 255;
+        for (uint8_t c = 0; c < 6; ++c) {
+            if (!used[c]) { cU = c; break; }
+        }
+        if (cU == 255) return std::nullopt;
+        std::array<uint8_t, 6> cmap{};
+        cmap[cU] = 0; cmap[cR] = 1; cmap[cF] = 2;
+        cmap[cD] = 3; cmap[cL] = 4; cmap[cB] = 5;
+        std::array<uint8_t, 24> norm_f{};
+        for (size_t i = 0; i < 24; ++i) norm_f[i] = cmap[f[i]];
+        return Cube2x2::from_facelets(norm_f);
+    }
+    if (subset == SubsetId::PBL_2x2) {
+        // D face uniform = f[12], U face uniform = f[0], DBL corner has (14=D, 23=B, 18=L)
+        uint8_t cD = f[12], cU = f[0], cB = f[23], cL = f[18];
+        std::array<bool, 6> used{};
+        for (uint8_t c : {cD, cU, cB, cL}) {
+            if (c >= 6 || used[c]) return std::nullopt;
+            used[c] = true;
+        }
+        std::array<uint8_t, 2> rem{};
+        int ri = 0;
+        for (uint8_t c = 0; c < 6; ++c) {
+            if (!used[c] && ri < 2) rem[ri++] = c;
+        }
+        if (ri != 2) return std::nullopt;
+        for (int sw = 0; sw < 2; ++sw) {
+            std::array<uint8_t, 6> cmap{};
+            cmap[cU] = 0; cmap[cD] = 3; cmap[cB] = 5; cmap[cL] = 4;
+            cmap[rem[sw]] = 1; cmap[rem[1 - sw]] = 2;
+            std::array<uint8_t, 24> norm_f{};
+            for (size_t i = 0; i < 24; ++i) norm_f[i] = cmap[f[i]];
+            if (auto res = Cube2x2::from_facelets(norm_f)) {
+                return res;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 std::optional<std::pair<uint64_t, uint8_t>> AlgDatabase::canonical_key_2x2(
     SubsetId subset,
     const Cube2x2& c2) noexcept {
     if (!satisfies_precondition_2x2(subset, c2)) return std::nullopt;
+    Cube2x2 norm = normalize_2x2_for_subset(subset, c2).value_or(c2);
 
     if (subset == SubsetId::CLL_2x2) {
         // Pre-AUF U^k + post-AUF U^m (relabeling U-corner IDs)
         uint64_t best_key = std::numeric_limits<uint64_t>::max();
         uint8_t best_pre = 0;
         for (uint8_t k = 0; k < 4; ++k) {
-            Cube2x2 t = c2;
+            Cube2x2 t = norm;
             for (int s = 0; s < k; ++s) t.apply_move(Move::U);
             for (uint8_t m = 0; m < 4; ++m) {
                 Cube2x2 tm = t;
@@ -795,7 +848,7 @@ std::optional<std::pair<uint64_t, uint8_t>> AlgDatabase::canonical_key_2x2(
         uint64_t best_key = std::numeric_limits<uint64_t>::max();
         uint8_t best_pre = 0;
         for (uint8_t k = 0; k < 4; ++k) {
-            Cube2x2 t = c2;
+            Cube2x2 t = norm;
             for (int s = 0; s < k; ++s) t.apply_move(Move::U);
             uint64_t key = pack_2x2_pbl(t);
             if (key < best_key) {

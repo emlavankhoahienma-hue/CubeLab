@@ -169,6 +169,7 @@ int main(int argc, char** argv) {
         // Solved cube
         SolveOptions cfop_opts;
         cfop_opts.mode = SolveMode::CFOP;
+        cfop_opts.time_budget_ms = 800;
         SolveResult r0 = pipeline.solve_3x3(FaceletCube::solved(), cfop_opts);
         check(r0.success && r0.total_htm == 0, "Solved cube returns 0 HTM");
 
@@ -178,7 +179,13 @@ int main(int argc, char** argv) {
             fc.apply_move(static_cast<Move>(m));
             SolveOptions k_opts;
             k_opts.mode = SolveMode::KociembaOptimal;
+            k_opts.time_budget_ms = 500;
             SolveResult rm = pipeline.solve_3x3(fc, k_opts);
+            if (!(rm.success && rm.total_htm == 1 && rm.verified)) {
+                std::cerr << "[DIAG 1-move] m=" << int(m) << " (" << move_to_string(static_cast<Move>(m))
+                          << ") success=" << rm.success << " htm=" << rm.total_htm
+                          << " verified=" << rm.verified << " seq=" << sequence_to_string(rm.all_moves) << "\n";
+            }
             check(rm.success && rm.total_htm == 1 && rm.verified, "1-move Kociemba optimal");
         }
 
@@ -240,6 +247,7 @@ int main(int argc, char** argv) {
                     FaceletCube fc = random_3x3(trng);
                     SolveOptions topts;
                     topts.mode = (k % 2 == 0) ? SolveMode::KociembaOptimal : SolveMode::CFOP;
+                    topts.time_budget_ms = 1200;
                     SolveResult r = pipeline.solve_3x3(fc, topts);
                     if (r.success && r.verified) ++mt_ok;
                 }

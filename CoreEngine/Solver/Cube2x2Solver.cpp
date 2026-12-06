@@ -309,6 +309,12 @@ SolveResult Cube2x2Solver::solve(
                 return c.is_first_layer_solved_on_d();
             }, 6, cancel_flag);
             if (!fl) {
+                fl = iddfs_2x2(cur, [](const Cube2x2& c) {
+                    return c.is_first_layer_solved_on_d();
+                }, 8, cancel_flag);
+                rot.clear();
+            }
+            if (!fl) {
                 res.error_vi = "Không tìm thấy tầng 1 cho CLL.";
                 return res;
             }

@@ -491,8 +491,8 @@ void run_mitm_ll_search(SubsetCollector& col) {
     f2l_buckets[hash_f2l(root.f2l)].push_back(0);
     frontier.push_back(root);
 
-    // Build depth 1..5 in db_nodes
-    for (int depth = 1; depth <= 5; ++depth) {
+    // Build depth 1..4 in db_nodes
+    for (int depth = 1; depth <= 4; ++depth) {
         next_frontier.clear();
         for (const auto& cur : frontier) {
             uint8_t last_f = cur.seq.empty() ? 255 : move_base(cur.seq.back());
@@ -512,7 +512,6 @@ void run_mitm_ll_search(SubsetCollector& col) {
                 uint32_t id = static_cast<uint32_t>(db_nodes.size());
                 uint64_t fh = hash_f2l(nxt.f2l);
                 auto& bvec = f2l_buckets[fh];
-                // Check collisions with existing shallower/equal nodes -> yields length <= 10!
                 for (uint32_t other_id : bvec) {
                     const auto& other = db_nodes[other_id];
                     if (other.f2l == nxt.f2l) {
@@ -522,17 +521,17 @@ void run_mitm_ll_search(SubsetCollector& col) {
                         col.consider_ll_alg(cand);
                     }
                 }
-                if (bvec.size() < 8) {
+                if (bvec.size() < 6) {
                     bvec.push_back(id);
                 }
                 db_nodes.push_back(nxt);
-                if (depth < 5) next_frontier.push_back(std::move(nxt));
+                if (depth < 4) next_frontier.push_back(std::move(nxt));
             }
         }
         frontier.swap(next_frontier);
     }
 
-    // Stream depth 6 against depth 0..5 -> yields length <= 11
+    // Stream depth 5 against depth 0..4 -> yields length <= 9 quickly without combinatorial explosion
     for (const auto& cur : frontier) {
         uint8_t last_f = cur.seq.empty() ? 255 : move_base(cur.seq.back());
         for (Move m : kMoves4) {
