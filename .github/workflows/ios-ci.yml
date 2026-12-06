@@ -12,13 +12,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache verified algorithm database
+        id: cache-algs
+        uses: actions/cache@v4
+        with:
+          path: Resources/algs.bin
+          key: algs-v1-${{ hashFiles('Tools/alg_builder/**', 'CoreEngine/Cube/**', 'CoreEngine/Solver/AlgDatabase.*', 'CoreEngine/Solver/ErgoScorer.*') }}
+
       - name: Stage 1 — Algorithm Data Build & Integrity Proof
         run: |
           set -o pipefail
           cmake -S . -B build_tools -DCUBELAB_SANITIZE=OFF
           cmake --build build_tools --target alg_builder -j 4
           mkdir -p Resources
-          ./build_tools/alg_builder --build Resources/algs.bin | tee alg_build.log
+          if [ "${{ steps.cache-algs.outputs.cache-hit }}" = "true" ] && [ -f Resources/algs.bin ]; then
+            ./build_tools/alg_builder --verify Resources/algs.bin | tee alg_build.log
+          else
+            ./build_tools/alg_builder --build Resources/algs.bin | tee alg_build.log
+          fi
           ls -lh Resources/algs.bin
 
       - name: Stage 2 — C++20 Sanitizer & 10,000+ Case Stress Test + Anti-Slop Audit

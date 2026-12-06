@@ -316,7 +316,7 @@ struct SearchCtx {
             uint16_t ep = c.ud_edge_perm();
             uint8_t sp = c.slice_perm();
             int max_p2 = best_len - depth - 1;
-            const uint64_t max_p2_nodes = (depth <= 3) ? 3000ULL : 80000ULL;
+            const uint64_t max_p2_nodes = (depth <= 3) ? 3000ULL : (stop_at_first ? 15000ULL : 50000ULL);
             if (depth <= 3) max_p2 = std::min(max_p2, 12);
             if (max_p2 < 0) return;
             uint8_t p2_min = std::max(

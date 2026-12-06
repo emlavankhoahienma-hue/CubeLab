@@ -327,6 +327,15 @@ public:
         const CubieCube& cc = *cc_opt;
         uint16_t cost = static_cast<uint16_t>(std::min<uint32_t>(65535u, ErgoScorer::score(clean).cost_x100));
 
+        // Skip redundant work if OneLLL already has a strictly cheaper algorithm for this state
+        if (auto k_1lll = AlgDatabase::canonical_key_3x3(SubsetId::OneLLL, cc)) {
+            auto& b1 = buckets[static_cast<size_t>(SubsetId::OneLLL)];
+            auto it1 = b1.best.find(k_1lll->first);
+            if (it1 != b1.best.end() && it1->second.ergo_cost_x100 + 250u <= cost) {
+                return;
+            }
+        }
+
         static constexpr std::array<SubsetId, 13> kLLSubsets = {
             SubsetId::EOLL, SubsetId::OCLL, SubsetId::OLL,
             SubsetId::CPLL, SubsetId::EPLL, SubsetId::PLL,
@@ -980,7 +989,7 @@ int main(int argc, char** argv) {
 
             if (auto sol = ls_solver.solve_ls(aligned, sub)) {
                 col.consider_ls_alg(sub, key, k_opt->second, target, *sol);
-            } else if (auto ksol = KociembaSolver::solve(aligned, 22, 50)) {
+            } else if (auto ksol = KociembaSolver::solve(aligned, 22, 250)) {
                 col.consider_ls_alg(sub, key, k_opt->second, target, *ksol);
             }
         }
