@@ -208,8 +208,8 @@ final class CubeSceneController {
     }
 
     func zoom(scale: Float) {
-        let z = min(max(Float(cameraNode.position.z) / scale, 5.0), 16.0)
-        cameraNode.position.z = CGFloat(z)
+        let z = min(max(cameraNode.position.z / scale, 5.0), 16.0)
+        cameraNode.position.z = z
     }
 
     // MARK: Chạm
