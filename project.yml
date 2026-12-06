@@ -26,9 +26,8 @@ targets:
       - path: CoreEngine
         excludes:
           - "**/*.md"
-    resources:
-      - path: Resources
-        optional: false
+      - path: Resources/algs.bin
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.cubelab.app
