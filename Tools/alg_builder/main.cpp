@@ -702,7 +702,7 @@ struct LSSolver {
 
     bool dfs(const CubieCube& cc, SubsetId sub, int depth, int max_d, uint8_t last_f,
              std::vector<Move>& path, uint64_t& nodes) const {
-        if (++nodes > 400000ULL) return false;
+        if (++nodes > 35000ULL) return false;
         int h = heuristic(cc);
         if (depth + h > max_d) return false;
         if (AlgDatabase::satisfies_goal_3x3(sub, cc)) return true;
@@ -717,7 +717,7 @@ struct LSSolver {
                 return true;
             }
             path.pop_back();
-            if (nodes > 400000ULL) return false;
+            if (nodes > 35000ULL) return false;
         }
         return false;
     }
@@ -725,14 +725,13 @@ struct LSSolver {
     std::optional<std::vector<Move>> solve_ls(const CubieCube& cc, SubsetId sub) const {
         if (AlgDatabase::satisfies_goal_3x3(sub, cc)) return std::vector<Move>{};
         int h0 = heuristic(cc);
-        for (int max_d = h0; max_d <= 12; ++max_d) {
+        for (int max_d = h0; max_d <= 10; ++max_d) {
             std::vector<Move> path;
             uint64_t nodes = 0;
             if (dfs(cc, sub, 0, max_d, 255, path, nodes)) {
                 return path;
             }
         }
-        // Fallback via Kociemba (for rare long cases) if goal is full LL oriented or ZBLS
         return std::nullopt;
     }
 };
@@ -925,13 +924,13 @@ int main(int argc, char** argv) {
     col.register_ls_targets(ls_states);
     col.register_2x2_targets();
 
-    std::cout << "[alg_builder] Pass 1: Human trigger sweep...\n";
+    std::cout << "[alg_builder] Pass 1: Human trigger sweep..." << std::endl;
     run_trigger_sweep(col);
 
-    std::cout << "[alg_builder] Pass 2: 4-gen (<R,U,F,D>) MITM sweep...\n";
+    std::cout << "[alg_builder] Pass 2: 4-gen (<R,U,F,D>) MITM sweep..." << std::endl;
     run_mitm_ll_search(col);
 
-    std::cout << "[alg_builder] Pass 3: Filling remaining LL cases with KociembaSolver...\n";
+    std::cout << "[alg_builder] Pass 3: Filling remaining LL cases with KociembaSolver..." << std::endl;
     KociembaSolver::warm_up();
     // Solve any remaining targets in OneLLL first, and feed EVERY solution into consider_ll_alg!
     static constexpr std::array<SubsetId, 13> kLLOrder = {
@@ -946,16 +945,15 @@ int main(int argc, char** argv) {
         for (const auto& [key, target] : b.targets) {
             if (b.best.find(key) != b.best.end()) continue;
             ++missing;
-            // Try solving with Kociemba (which solves full cube -> definitely solves subgoal!)
-            if (auto sol = KociembaSolver::solve(target, 19, 30)) {
+            if (auto sol = KociembaSolver::solve(target, 21, 5)) {
                 col.consider_ll_alg(*sol);
             }
         }
         std::cout << "  " << subset_name(sub) << ": " << b.best.size() << "/" << b.targets.size()
-                  << " (filled " << missing << " remaining via Kociemba)\n";
+                  << " (filled " << missing << " remaining via Kociemba)" << std::endl;
     }
 
-    std::cout << "[alg_builder] Pass 4: Solving Last Slot (WV, SV, VLS, OLS, VHLS, ZBLS, CLS)...\n";
+    std::cout << "[alg_builder] Pass 4: Solving Last Slot (WV, SV, VLS, OLS, VHLS, ZBLS, CLS)..." << std::endl;
     LSSolver ls_solver;
     ls_solver.init();
 
@@ -974,11 +972,11 @@ int main(int argc, char** argv) {
 
             if (auto sol = ls_solver.solve_ls(aligned, sub)) {
                 col.consider_ls_alg(sub, key, k_opt->second, target, *sol);
-            } else if (auto ksol = KociembaSolver::solve(aligned, 19, 30)) {
+            } else if (auto ksol = KociembaSolver::solve(aligned, 21, 5)) {
                 col.consider_ls_alg(sub, key, k_opt->second, target, *ksol);
             }
         }
-        std::cout << "  " << subset_name(sub) << ": " << b.best.size() << "/" << b.targets.size() << "\n";
+        std::cout << "  " << subset_name(sub) << ": " << b.best.size() << "/" << b.targets.size() << std::endl;
     }
 
     std::cout << "[alg_builder] Pass 5: Solving 2x2 CLL & PBL...\n";

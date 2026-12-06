@@ -6,21 +6,66 @@ on:
   workflow_dispatch:
 
 jobs:
-  core-build-and-test:
+  build-verify-package:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Configure (strict warnings + ASan/UBSan)
-        run: cmake -S . -B build -DCUBELAB_SANITIZE=ON
-      - name: Build
+
+      - name: Stage 1 — Algorithm Data Build & Integrity Proof
         run: |
           set -o pipefail
-          cmake --build build -j 4 -- -k 2>&1 | tee build.log
-      - name: Core tests
-        run: ./build/test_runner
-      - name: Algorithm database build and proof
-        timeout-minutes: 25
-        run: |
+          cmake -S . -B build_tools -DCUBELAB_SANITIZE=OFF
+          cmake --build build_tools --target alg_builder -j 4
           mkdir -p Resources
-          ./build/alg_builder --build Resources/algs.bin 2>&1 | tail -n 60
+          ./build_tools/alg_builder --build Resources/algs.bin | tee alg_build.log
+          ls -lh Resources/algs.bin
+
+      - name: Stage 2 — C++20 Sanitizer & 10,000+ Case Stress Test + Anti-Slop Audit
+        run: |
+          set -o pipefail
+          python3 Tools/audit.py
+          cmake -S . -B build_san -DCUBELAB_SANITIZE=ON
+          cmake --build build_san --target test_basics test_exhaustive -j 4
+          ./build_san/test_basics
+          ./build_san/test_exhaustive Resources/algs.bin | tee stress_report.log
+
+      - name: Stage 3 — XcodeGen + iOS App Build + XCTest
+        run: |
+          set -o pipefail
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+          SIM_ID=$(xcrun simctl list devices available | grep -E "iPhone" | grep -v "unavailable" | head -n 1 | sed -E 's/.*\(([0-9A-Fa-f-]+)\).*/\1/')
+          echo "Using Simulator: $SIM_ID"
+          xcodebuild test \
+            -project CubeLab.xcodeproj \
+            -scheme CubeLab \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            CODE_SIGNING_ALLOWED=NO | tee xctest.log
+
+      - name: Stage 4 — Unsigned .ipa Packaging
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project CubeLab.xcodeproj \
+            -scheme CubeLab \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" | tee ios_build.log
+          mkdir -p Payload
+          cp -R DerivedData/Build/Products/Release-iphoneos/CubeLab.app Payload/
+          zip -r -q CubeLab.ipa Payload
+          ls -lh CubeLab.ipa
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CubeLab-iOS-Artifacts
+          path: |
+            CubeLab.ipa
+            alg_build.log
+            stress_report.log
+            xctest.log

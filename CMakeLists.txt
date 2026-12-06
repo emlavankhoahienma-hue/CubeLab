@@ -24,6 +24,8 @@ target_link_libraries(cubelab_core PUBLIC Threads::Threads)
 add_executable(alg_builder Tools/alg_builder/main.cpp)
 target_link_libraries(alg_builder cubelab_core)
 
-file(GLOB TEST_SRC CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/Tests/cpp/*.cpp)
-add_executable(test_runner ${TEST_SRC})
-target_link_libraries(test_runner cubelab_core)
+add_executable(test_basics Tests/cpp/test_cube_basics.cpp)
+target_link_libraries(test_basics cubelab_core)
+
+add_executable(test_exhaustive Tests/cpp/test_exhaustive.cpp)
+target_link_libraries(test_exhaustive cubelab_core)

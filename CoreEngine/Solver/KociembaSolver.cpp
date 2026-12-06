@@ -247,6 +247,7 @@ struct SearchCtx {
     const CubieCube& start;
     const std::atomic<bool>* cancel_flag;
     std::chrono::steady_clock::time_point deadline;
+    bool stop_at_first = false;
     uint64_t nodes = 0;
     bool aborted = false;
 
@@ -329,6 +330,7 @@ struct SearchCtx {
                     best_moves.reserve(static_cast<size_t>(best_len));
                     for (int i = 0; i < depth; ++i) best_moves.push_back(static_cast<Move>(p1_moves[i]));
                     for (int i = 0; i < d2; ++i) best_moves.push_back(static_cast<Move>(p2_moves[i]));
+                    if (stop_at_first && best_len <= 21) aborted = true;
                     break;
                 }
                 if (aborted) break;
@@ -369,7 +371,7 @@ std::optional<std::vector<Move>> KociembaSolver::solve(
     auto start_time = std::chrono::steady_clock::now();
     auto deadline = start_time + std::chrono::milliseconds(std::max(5, time_budget_ms));
 
-    SearchCtx ctx{tbl, cube, cancel_flag, deadline, 0, false, 999, {}, {}, {}};
+    SearchCtx ctx{tbl, cube, cancel_flag, deadline, (time_budget_ms <= 8), 0, false, 999, {}, {}, {}};
     ctx.best_len = std::min(30, max_depth + 1);
 
     uint16_t tw = cube.twist();
@@ -382,6 +384,7 @@ std::optional<std::vector<Move>> KociembaSolver::solve(
     for (int d1 = p1_min; d1 < ctx.best_len && d1 <= 12; ++d1) {
         ctx.search_p1(tw, fl, sl, 0, d1, 255);
         if (ctx.aborted) break;
+        if (ctx.best_len <= max_depth && time_budget_ms <= 8) break;
         if (ctx.best_len <= max_depth && d1 >= ctx.best_len - 1) break;
         // Once we found a valid <= max_depth solution, keep tightening briefly up to deadline
         if (ctx.best_len <= max_depth && std::chrono::steady_clock::now() >= deadline) break;
