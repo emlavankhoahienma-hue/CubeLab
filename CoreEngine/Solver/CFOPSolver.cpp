@@ -254,10 +254,10 @@ std::optional<std::vector<Move>> solve_f2l_slot_ida(
     }
 
     auto heuristic = [&](const CubieCube& cc) -> int {
-        int h = std::max(cross_h(tbl, cc), slot_h(tbl, cc, target_slot));
+        int h = std::max(cross_h(tbl, cc), slot_h(tbl, cc, target_slot, allow_b));
         for (int s = 0; s < 4; ++s) {
             if ((preserve_mask >> s) & 1u) {
-                h = std::max(h, slot_h(tbl, cc, s));
+                h = std::max(h, slot_h(tbl, cc, s, allow_b));
             }
         }
         return h;
@@ -269,8 +269,8 @@ std::optional<std::vector<Move>> solve_f2l_slot_ida(
     const size_t move_cnt = allow_b ? kOuterMoves.size() : kErgoMoves.size();
     const Move* move_ptr = allow_b ? kOuterMoves.data() : kErgoMoves.data();
 
-    const uint64_t node_limit = allow_b ? 280000ULL : 160000ULL;
-    const int max_depth_limit = allow_b ? 13 : 11;
+    const uint64_t node_limit = allow_b ? 140000ULL : 35000ULL;
+    const int max_depth_limit = allow_b ? 13 : 10;
 
     auto dfs = [&](auto& self, const CubieCube& cc, int depth, int bound, uint8_t last_f) -> bool {
         if (check_abort(nodes, node_limit, cancel_flag, deadline)) {
