@@ -650,8 +650,38 @@ std::optional<std::pair<uint64_t, uint8_t>> AlgDatabase::canonical_key_3x3(
         case SubsetId::EOLL: test_pre_only(pack_ll_eoll); break;
         case SubsetId::OCLL: test_pre_only(pack_ll_ocll); break;
         case SubsetId::OLL:  test_pre_only(pack_ll_oll); break;
-        case SubsetId::CPLL: test_pre_and_post(pack_ll_cpll); break;
-        case SubsetId::EPLL: test_pre_and_post(pack_ll_epll); break;
+        case SubsetId::CPLL: {
+            // Keep corners aligned relative to F2L via U^k * X * U^{-k} (or matching U^m that fixes edges)
+            for (uint8_t k = 0; k < 4; ++k) {
+                uint8_t m = static_cast<uint8_t>((4 - k) & 3u);
+                CubieCube t = apply_pre_post_auf(cc, k, m);
+                uint64_t key = pack_ll_cpll(t);
+                if (key < best_key) {
+                    best_key = key;
+                    best_pre = k;
+                }
+            }
+            break;
+        }
+        case SubsetId::EPLL: {
+            for (uint8_t k = 0; k < 4; ++k) {
+                for (uint8_t m = 0; m < 4; ++m) {
+                    CubieCube tm = apply_pre_post_auf(cc, k, m);
+                    bool ok = true;
+                    for (int i = 0; i < 4; ++i) {
+                        if (tm.cp[i] != i || tm.co[i] != 0) { ok = false; break; }
+                    }
+                    if (ok) {
+                        uint64_t key = pack_ll_epll(tm);
+                        if (key < best_key) {
+                            best_key = key;
+                            best_pre = k;
+                        }
+                    }
+                }
+            }
+            break;
+        }
         case SubsetId::PLL:  test_pre_and_post(pack_ll_pll); break;
         case SubsetId::COLL: test_pre_and_post(pack_ll_coll); break;
         case SubsetId::OLLCP: test_pre_and_post(pack_ll_ollcp); break;
@@ -850,7 +880,18 @@ std::optional<AlgLookupResult> AlgDatabase::lookup_2x2(
     if (!key_opt) return std::nullopt;
     auto [key, pre_k] = *key_opt;
 
-    // If key == 0 for PBL_2x2 (both layers already solved up to U/D turn), find exact U/D alignment
+    // If CLL_2x2 or PBL_2x2 is already solved up to U / D alignment, return exact AUF/ADF directly
+    if (subset == SubsetId::CLL_2x2) {
+        for (int u = 0; u < 4; ++u) {
+            Cube2x2 t = c2;
+            for (int i = 0; i < u; ++i) t.apply_move(Move::U);
+            if (t.is_solved()) {
+                AlgLookupResult res;
+                append_auf(res.moves, u);
+                return res;
+            }
+        }
+    }
     if (subset == SubsetId::PBL_2x2 && key == 0) {
         AlgLookupResult res;
         for (int u = 0; u < 4; ++u) {

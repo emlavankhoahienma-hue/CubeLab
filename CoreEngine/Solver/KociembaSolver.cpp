@@ -270,8 +270,8 @@ struct SearchCtx {
         return aborted;
     }
 
-    bool search_p2(uint16_t cp, uint16_t ep, uint8_t sp, int depth, int max_d, uint8_t last_face) {
-        if (check_abort()) return false;
+    bool search_p2(uint16_t cp, uint16_t ep, uint8_t sp, int depth, int max_d, uint8_t last_face, uint64_t& p2_nodes) {
+        if (check_abort() || ++p2_nodes > 16000ULL) return false;
         uint8_t h1 = tbl.prun_sp_cp[static_cast<size_t>(sp) * 40320u + cp];
         uint8_t h2 = tbl.prun_sp_udep[static_cast<size_t>(sp) * 40320u + ep];
         uint8_t h = std::max(h1, h2);
@@ -289,10 +289,10 @@ struct SearchCtx {
                     tbl.cp_move[static_cast<size_t>(cp) * 10u + mi],
                     tbl.ud_ep_move[static_cast<size_t>(ep) * 10u + mi],
                     tbl.sp_move[static_cast<size_t>(sp) * 10u + mi],
-                    depth + 1, max_d, f)) {
+                    depth + 1, max_d, f, p2_nodes)) {
                 return true;
             }
-            if (aborted) return false;
+            if (aborted || p2_nodes > 16000ULL) return false;
         }
         return false;
     }
@@ -315,6 +315,7 @@ struct SearchCtx {
             uint16_t ep = c.ud_edge_perm();
             uint8_t sp = c.slice_perm();
             int max_p2 = best_len - depth - 1;
+            if (depth <= 4) max_p2 = std::min(max_p2, 13);
             if (max_p2 < 0) return;
             uint8_t p2_min = std::max(
                 tbl.prun_sp_cp[static_cast<size_t>(sp) * 40320u + cp],
@@ -324,7 +325,8 @@ struct SearchCtx {
             // Avoid redundant move on same face at P1->P2 boundary unless needed
             uint8_t p1_last = (depth > 0) ? kMoveFace[p1_moves[depth - 1]] : 255;
             for (int d2 = p2_min; d2 <= max_p2; ++d2) {
-                if (search_p2(cp, ep, sp, 0, d2, p1_last)) {
+                uint64_t p2_nodes = 0;
+                if (search_p2(cp, ep, sp, 0, d2, p1_last, p2_nodes)) {
                     best_len = depth + d2;
                     best_moves.clear();
                     best_moves.reserve(static_cast<size_t>(best_len));
@@ -333,7 +335,7 @@ struct SearchCtx {
                     if (stop_at_first && best_len <= 21) aborted = true;
                     break;
                 }
-                if (aborted) break;
+                if (aborted || p2_nodes > 16000ULL) break;
             }
             return;
         }

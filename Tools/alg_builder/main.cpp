@@ -274,6 +274,14 @@ public:
                 c2.cp[3] = perm[3];
                 c2.co[3] = static_cast<uint8_t>((3 - (sum % 3)) % 3);
                 if (c2.is_solved()) continue;
+                // Skip states that only differ from solved by U-AUF
+                bool auf_solved = false;
+                for (int u = 1; u < 4; ++u) {
+                    Cube2x2 t = c2;
+                    for (int s = 0; s < u; ++s) t.apply_move(Move::U);
+                    if (t.is_solved()) { auf_solved = true; break; }
+                }
+                if (auf_solved) continue;
                 if (auto k = AlgDatabase::canonical_key_2x2(SubsetId::CLL_2x2, c2)) {
                     targets_2x2_cll.try_emplace(k->first, c2);
                 }
@@ -378,12 +386,7 @@ public:
     }
 
     void consider_ls_alg(SubsetId sub, uint64_t key, uint8_t pre_k, const CubieCube& cc, const std::vector<Move>& raw_alg) {
-        std::vector<Move> canon_alg;
-        if (pre_k == 1) canon_alg.push_back(Move::Up);
-        else if (pre_k == 2) canon_alg.push_back(Move::U2);
-        else if (pre_k == 3) canon_alg.push_back(Move::U);
-        canon_alg.insert(canon_alg.end(), raw_alg.begin(), raw_alg.end());
-        canon_alg = cancel_adjacent_moves(canon_alg);
+        std::vector<Move> canon_alg = cancel_adjacent_moves(raw_alg);
         if (canon_alg.empty()) return;
 
         FaceletCube fc = cc.to_facelet();
@@ -945,8 +948,13 @@ int main(int argc, char** argv) {
         for (const auto& [key, target] : b.targets) {
             if (b.best.find(key) != b.best.end()) continue;
             ++missing;
-            if (auto sol = KociembaSolver::solve(target, 21, 5)) {
+            if (auto sol = KociembaSolver::solve(target, 21, 8)) {
                 col.consider_ll_alg(*sol);
+            }
+            if (b.best.find(key) == b.best.end()) {
+                if (auto sol2 = KociembaSolver::solve(target, 22, 100)) {
+                    col.consider_ll_alg(*sol2);
+                }
             }
         }
         std::cout << "  " << subset_name(sub) << ": " << b.best.size() << "/" << b.targets.size()
@@ -972,7 +980,7 @@ int main(int argc, char** argv) {
 
             if (auto sol = ls_solver.solve_ls(aligned, sub)) {
                 col.consider_ls_alg(sub, key, k_opt->second, target, *sol);
-            } else if (auto ksol = KociembaSolver::solve(aligned, 21, 5)) {
+            } else if (auto ksol = KociembaSolver::solve(aligned, 22, 50)) {
                 col.consider_ls_alg(sub, key, k_opt->second, target, *ksol);
             }
         }
@@ -986,13 +994,9 @@ int main(int argc, char** argv) {
         Cube2x2 aligned = c2;
         for (int s = 0; s < k_opt->second; ++s) aligned.apply_move(Move::U);
         if (auto sol = solve_2x2_subset(aligned, SubsetId::CLL_2x2)) {
-            std::vector<Move> seq;
-            if (k_opt->second == 1) seq.push_back(Move::Up);
-            else if (k_opt->second == 2) seq.push_back(Move::U2);
-            else if (k_opt->second == 3) seq.push_back(Move::U);
-            seq.insert(seq.end(), sol->begin(), sol->end());
-            seq = cancel_adjacent_moves(seq);
+            std::vector<Move> seq = cancel_adjacent_moves(*sol);
             while (!seq.empty() && move_base(seq.back()) == 0) seq.pop_back();
+            if (seq.empty()) continue;
             AlgEntry e;
             e.subset = SubsetId::CLL_2x2;
             e.case_key = key;
@@ -1009,13 +1013,9 @@ int main(int argc, char** argv) {
         Cube2x2 aligned = c2;
         for (int s = 0; s < k_opt->second; ++s) aligned.apply_move(Move::U);
         if (auto sol = solve_2x2_subset(aligned, SubsetId::PBL_2x2)) {
-            std::vector<Move> seq;
-            if (k_opt->second == 1) seq.push_back(Move::Up);
-            else if (k_opt->second == 2) seq.push_back(Move::U2);
-            else if (k_opt->second == 3) seq.push_back(Move::U);
-            seq.insert(seq.end(), sol->begin(), sol->end());
-            seq = cancel_adjacent_moves(seq);
+            std::vector<Move> seq = cancel_adjacent_moves(*sol);
             while (!seq.empty() && (move_base(seq.back()) == 0 || move_base(seq.back()) == 3)) seq.pop_back();
+            if (seq.empty()) continue;
             AlgEntry e;
             e.subset = SubsetId::PBL_2x2;
             e.case_key = key;
